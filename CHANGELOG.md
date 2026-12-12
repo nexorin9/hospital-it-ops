@@ -1,0 +1,196 @@
+# 变更日志
+
+本文件由沌构机（ChaosForge）在每轮交付时自动生成与维护，**不需要人工编辑**。条目按交付顺序排列，面向「这个项目现在能做什么」。版本块最新的在最上方。
+
+## [0.1.0] - 2026-10-15
+
+**本轮目标**：把邮箱工单、企业微信、HIS 通道告警接进来 → 自动归类分派 + 通道断连自愈 → 留痕可查、续传可点
+
+| 给谁用 | 什么时候用 |
+|--------|------------|
+| 信息科工程师 | 邮箱/企微/HTTP 任一通道收到报修、咨询、需求时 |
+
+### 跑通主干
+
+- **创建项目子目录与脚手架**
+  建立 hospital-it-ops/ 子目录、.gitignore、复制 ../qrcode.jpg、docs/concepts/ 与 docs/screenshots/、.env.example、requirements.txt、pyproject.toml、README.md 完整章节骨架（含适用场景/能力要点/快速开始/命令说明/典型场景/输出样例/概念实测对照/架构与数据流/验收自检/项目结构/License/关注区块；尚未…
+  - 证据：hospital-it-ops/{qrcode.jpg(27842B),.gitignore,README.md(28606B),requirements.txt,pyproject.toml,.env.example} 均存在；config/{fields.yaml,channels.yaml,tools.yaml} 均存在；itops/{common,ticket,channel,dashb…
+
+### 新增能力
+
+- **实现 itops/common 共享底座**
+  建立共享底座：FastAPI app 实例（itops/common/app.py）、SQLite 初始化与 schema（tickets/channels/state_log/tool_calls/dead_letter/model_calls 表 + 索引）、ModelGateway 协议封装（OpenAI-compatible，base_url/api_key/model/timeout 环境变量，超时/4xx/5xx/结构化校…
+  - 证据：pytest hospital-it-ops/tests/test_state.py hospital-it-ops/tests/test_retry.py hospital-it-ops/tests/test_model_gateway_compat.py 通过；itops/common/{app,db,model,credentials,state,trace,retry,sse}.py 均…
+- **P1 #1 需求工单池最小主路径（CLI ingest → 规则分类 → 草稿工单上墙）**
+  实现 ticket 子系统最小端到端主路径：python -m itops ticket ingest <file-or-text> → 规则分类（先用确定性规则，不调 LLM）→ 生成草稿 ticket → SQLite 落库 → 控制台表格打印。证 Phase 1 主干在 task 3 结束即可用一条命令得到可核对产物
+  - 证据：pytest hospital-it-ops/tests/test_ticket_ingest.py 40 passed in 5.82s；python -m itops ticket ingest 'HIS 价表变更请协助核对，联系张工 ext-1234' 终端输出结构化『工单 #1 已上墙』表（intake_uuid=8837319d…/source=cli/status=classifie…
+- **P1 多工具协同识别工具集（OcrTool/NluClassifier/VendorInfer/PriorityScorer/Dedupe）**
+  实现 ticket/tools/ 下的 5 个 BaseTool 子类，统一 (result, metadata) 元组返回：OcrTool（截图 OCR；离线用 pytesseract 或 mock 替身；可降级为仅文本摘要）、NluClassifier（LLM 模型从零工料文推断 vendor/module）、VendorInfer（上下文 + 邮件 From + 签名档综合）、PriorityScorer（按业务影响 + 关键词…
+  - 证据：pytest hospital-it-ops/tests/ -q 93 passed in 12.84s (logs/task4-tools-test.log)。五工具元组契约验证：OcrTool 走 pytesseract/mock 二选一 + intent=ticket.ocr；NluClassifier 经 ModelGateway chat(response_format=json_ob…
+- **P1 6 态机守门与状态迁移事件**
+  ticket/machine.py 6 态机（intake/classified/dispatched/acknowledged/resolved/archived）单点守门：仅允许合法迁移；每次迁移写 state_log 表 + trace 日志；非法迁移抛 StateTransitionError 并写告警；不静默改状态。补 ticket/cli.py 的 dispatch/ack/resolve/archive 子命令
+  - 证据：20 passed in 11.04s — pytest hospital-it-ops/tests/test_state_machine_ticket.py 全部通过；test_illegal_intake_to_archived_raises_and_does_not_mutate 验证 intake→archived 抛 StateTransitionError('E040') 且 Tic…
+- **P1 幂等与三键实体绑定（Message-ID ↔ intake_uuid ↔ ticket_id）**
+  入站按 Message-ID + intake_uuid 双重幂等；重复入站直接返回原 ticket_id 不重复分类；幂等键存 tickets 表唯一索引；fixture 5 条脱敏邮件样例验证
+  - 证据：pytest hospital-it-ops/tests/test_idempotent_intake.py 11 passed in 1.69s（logs/task6-idempotent-intake-test.log）：test_all_five_email_fixtures_present + 5 条 parametrize 解析 + 5 条核心不变量（同 message_id 三次入站…
+- **P1 多入口入站（IMAP IDLE / HTTP POST / Webhook）**
+  三种入站通道：IMAP IDLE（imaplib 标准库；不可用时降级 IMAP_POLL_INTERVAL 秒轮询；凭据位从 .env 读）、HTTP POST /intake（X-Request-ID 鉴权 + Bearer HTTP_INGEST_TOKEN）、Webhook /webhook/wecom（解析企业微信消息卡片）。三种入站统一走 ticket/ingest.py 同一幂等路径
+  - 证据：pytest tests/test_intake_http.py tests/test_intake_webhook.py tests/test_intake_imap.py passed (3 files, 22 tests, 1 warning). HTTP coverage: Bearer auth (401 missing/wrong, 503 token-not-configured)…
+- **P1 Web 看板 SSE 三泳道（待分派 / 进行中 / 待复核）**
+  FastAPI + Jinja2 + HTMX 浏览器一屏看板：三个泳道（待分派 = classified / 进行中 = dispatched+acknowledged / 待复核 = resolved）+ 顶部计数 + 责任方筛选 + ticket 详情面板（点 ticket 弹出原始文本 + tool_calls 时间线 + state_log 时间线）；SSE 推送新工单事件；端口 8080
+  - 证据：pytest hospital-it-ops/tests/test_dashboard.py 通过 12/12（test_dashboard_index_renders_three_lanes、test_dashboard_index_empty_db、test_sse_endpoint_returns_event_stream_content_type、test_sse_broadcasts_…
+- **P1 周报生成（WeeklyReportGenerator）+ 人工确认群发**
+  周五 17:00（可配 cron）自动跑 WeeklyReportGenerator 生成 Markdown 周报草稿：本周工单总数、按 vendor/module/priority 分布、新增 vs 已解决、滞留 ≥3 天工单列表。草稿落到 var/draft/weekend_report_{date}.md，工程师编辑后点确认通过 SMTP/NOTIFY_WEBHOOK_URL 群发（**人点确认才发**，绝不自动签名）
+  - 证据：pytest hospital-it-ops/tests/test_report.py 12 passed; var/draft/weekend_report_{YYYY-MM-DD}.md 文件存在并含五段表格；Mailer 默认 confirm=False 不开 SMTP；report send --confirm 走 SMTP（starttls+login+send_message）；we…
+- **P2 #2 通道故障自愈最小主路径（mock MLLP → 探活 → 5 态机 → 留痕）**
+  channel 子系统最小端到端主路径：mock MLLP server（tests/fixtures/mllp/mock_server.py）监听 → channel/probe.py 30s 心跳 → channel/machine.py 5 态机（healthy/degraded/failed/resuming/recovered）→ trace 落 logs/channel_{id}_{date}.jsonl。先用 mock…
+  - 证据：pytest hospital-it-ops/tests/test_state_machine_channel.py hospital-it-ops/tests/test_probe.py 34 passed in 3.36s（logs/task10-channel-test.log）；python -m itops channel probe --channel demo-chan 走通 mo…
+- **P2 MLLP 长连接 + HL7 v2 解析（真实协议）**
+  channel/mllp.py 实现 MLLP over TCP 长连接（FS/CR 分帧 + ACK）；channel/hl7.py 用 hl7apy 解析 ORM^O01/OML^O21/ORU^R01 + 自定义 Z 段捕获器；解析失败入 dead_letter 表 + 草稿告警；TCP keepalive + 应用层 30s 心跳 + 重连从 last_ack_message_id 续
+  - 证据：pytest hospital-it-ops/tests/test_mllp.py hospital-it-ops/tests/test_resume.py 26 passed in 4.50s（logs/task11-mllp-hl7-resume.log）；tests/fixtures/mllp/ 含 6 条 .hl7（orm_o01_basic / oru_r01_basic / oml_…
+- **P2 FHIR R4 客户端读 + 故障归因草稿（LLM assist）**
+  channel/fhir.py 用 fhirclient 读 FHIR R4 资源（Patient/ServiceRequest/DiagnosticReport 仅用于核对 message_id 与 channel_id 绑定，**不落患者明细到 logs**）；channel/classifier.py 失败归类用 LLM（ModelGateway）综合 probe 历史 + HL7 Z 段 + 厂商支持时间窗推断责任方草稿；不可…
+  - 证据：pytest hospital-it-ops/tests/test_fhir.py test_classifier.py 45 通过（test_fhir 25 + test_classifier 20）；全量 276 测试全绿。fhir.py 修复 FHIRServer(client, base_uri=...) 签名错位（首参被当 requests.Session 应传 None）；_scru…
+- **P2 故障泳道看板 + 草稿邮件人工确认**
+  故障看板扩展：在 dashboard 顶部加故障泳道（healthy/degraded/failed/resuming/recovered 五态卡片），点 failed 卡片弹草稿邮件预览；草稿邮件走 channel/mailer.py（与 ticket/mailer.py 共享同一 Mailer，但 draft=true 永不自动发）；人工点确认才 SMTP 发
+  - 证据：pytest tests/test_dashboard_incident.py 15 passed；覆盖 /dashboard 渲染 5 态通道卡片 1 项、SSE 广播 channel.failed 消费 1 项、JS+CSS 联动亮红卡片 1 项、/api/incidents/{id}/draft 写 .eml X-Draft:true 1 项 + 404 1 项、confirm 不传不调…
+- **跨模块 E2E-1：IMAP 入站 → 工单上墙 → 周报草稿**
+  E2E 跑通 #1 主路径加深：mock IMAP 推 5 条脱敏邮件 → 入站幂等校验 → 6 态机推进 → 周报生成 → 草稿邮件待确认。验证 IMAP→ingest→dedupe→classify→state→report 全链路
+  - 证据：pytest hospital-it-ops/tests/test_e2e_imap_to_report.py 3 passed；tests/fixtures/mailboxes/ 含 10 条 .eml（5 canonical + 5 edge: pharmacy_inventory / pacs_screenshot_attachment / oasis_long_signature / n…
+- **P1 工具深度：NLU JSON schema 严格校验与降级**
+  NluClassifier 输出 JSON 必须通过 Pydantic schema 严格校验：vendor 必填、module 必须在枚举内、priority 必须 P0–P3 之一。校验失败时按 spec.md §6 退草稿模式（state 停 intake 不进 classified），并写 model_calls 表 status=schema_failed
+  - 证据：pytest hospital-it-ops/tests/test_tools_nlu.py hospital-it-ops/tests/test_tools_nlu_schema.py -q 通过 (21 passed in 1.26s)；NluOutput 在 vendor=rogue-vendor / module=rogue-module / priority=P9 / 缺 vendor…
+- **P1 工具深度：OcrTool 多语言 / 生僻字与图像降级**
+  OcrTool 真实使用 pytesseract（已在 requirements）；不可用时降级为仅图像元数据 + 文件名哈希。覆盖中文简体 / 繁体 / 英文混合、生僻字（医学术语）、低分辨率图像、超大图像（>10MB）四类边界
+  - 证据：pytest hospital-it-ops/tests/test_tools_ocr_edge.py + hospital-it-ops/tests/test_tools_ocr.py -> 14 passed, 1 skipped (skip: pytesseract module not installed; tests guard on import). Log: logs/task16…
+- **P1 工具深度：PriorityScorer 推理留痕与人工反馈回路**
+  PriorityScorer 输出 P0–P3 + rationale（自然语言解释 1-2 句）；每次调用写 model_calls.prompt_hash + response + rationale。人工可在 CLI/P1 看板点「调整优先级」覆盖，落 audit 表 + 更新 tickets.priority
+  - 证据：pytest hospital-it-ops/tests/test_tools_priority.py 通过；model_calls 表含 rationale 字段
+- **P1 入站深度：IMAP IDLE 守护 + 轮询降级 + last_uid 持久化**
+  IMAPIntake 启动时读 last_uid（存 SQLite imap_state 表），IDLE 模式下用 imaplib.IDLE() 阻塞监听；IDLE 异常/服务端不支持时降级为 IMAP_POLL_INTERVAL 秒轮询；断线重连后从 last_uid 续拉不漏单
+  - 证据：pytest tests/test_intake_imap_idle.py 8 passed in 6.28s（含 IDLE 守护、POLL 降级、last_uid 续拉、max-语义、跨文件夹隔离、Schema 校验 6 类用例）；pytest tests/test_intake_imap.py 6 passed；var/state.sqlite 的 imap_state 表含 INBOX=3…
+- **P1 看板深度：工单详情面板 + 状态时间线 + 留痕折叠区**
+  看板每个工单卡可点开：右侧抽屉显示工单详情（原始文本 + 附件元数据 + 状态时间线 + ToolCallLog 留痕折叠区）。留痕时间线按调用顺序展示 OCR→NLU→Vendor→Priority→Dedupe，每步可展开看 prompt/response
+  - 证据：pytest tests/test_dashboard_ticket_detail.py 8 passed（api 详情字段 / tool_call_id 排序 / state_log 排序 / 404 / drawer DOM / 320px 宽度 / 折叠区 CSS / app.js 折叠时间线锚点）；drawer 320px + 滑出 transition 已在 app.css 锁定；re…
+- **P1 看板深度：责任方/优先级筛选 + 按模块聚合视图**
+  看板顶部加筛选条：责任方下拉、优先级多选、状态多选、模块下拉、日期范围。聚合视图：按模块分组的工单数柱状图（HTML5 进度条即可，不引入图表库）
+  - 证据：pytest hospital-it-ops/tests/test_dashboard_filters.py 20 passed in 10.65s；组合筛选（vendor / module / priority CSV / status CSV / date range）经 store.query / count_by_module / list_distinct_vendors / list…
+- **P1 周报深度：按厂商/模块多维聚合 + 滞留 ≥3 天告警**
+  WeeklyReportGenerator 增输出三张表：①按责任方（vendor × 工单数 × 已解决数 × 未解决数）②按模块（module × 工单数 × 平均处理时长）③滞留工单（created_at 距今 ≥3 天且 status ≠ resolved/archived）列表
+  - 证据：pytest hospital-it-ops/tests/test_report_deep.py 通过；var/draft/weekend_report_*.md 含 3 张表 + 滞留列表
+- **P2 通道深度：MLLP ACK 超时语义 + NACK 重试入死信**
+  MLLPClient.send() 发 ORM^O01 后等 ACK：ACK(0x06) 视为成功更新 last_ack_message_id；NACK(0x15) 重试最多 3 次（指数退避 4/8/10s）；超时 ≥30s 视为 failed 入 state=resuming；3 次均失败入 dead_letter 表 + 触发 ChannelMailer 草稿
+  - 证据：pytest hospital-it-ops/tests/test_mllp_ack_semantics.py 4 passed (1.96s)：ack_succeeds_no_dead_letter / nack_exhausted_writes_dead_letter_and_failed_state / timeout_writes_dead_letter_with_retry_count…
+- **P2 通道深度：HL7 Z 段捕获器 + 解析失败入 dead_letter**
+  hl7apy 解析 ORM^O01 时遇到未知 Z 段不抛异常，捕获到 z_segments 字段；解析失败（编码错误 / 缺必填 MSH 字段 / 字段值非法）入 dead_letter 表 + 写 channel_*.jsonl 告警
+  - 证据：pytest hospital-it-ops/tests/test_hl7_parser.py 26 passed (1.75s)：fixtures 盘点 2 个 + 成功解析 5 个（ORM/OML/ORU/ACK/危重值） + Z 段捕获 3 个 + Z 段错误 3 个 + 失败路径 7 个 + GBK 编码 2 个 + dead_letter 路由 3 个 + 大消息截断 1 个。test…
+- **P2 通道深度：ResumeDaemon 续传 + 指数退避**
+  ResumeDaemon 监听 channels.status=failed 列表，定时（默认 60s）探活恢复后从 last_ack_message_id 续传；连续恢复失败按指数退避 60→120→300s；恢复成功写 audit 事件 + 切回 healthy 状态
+  - 证据：pytest hospital-it-ops/tests/test_resume_daemon.py 8 passed (5.21s)：backoff 60→120→300s 升级 1 + RESUME_BACKOFF_STEPS_S=(60,120,300) 与 next_backoff_seconds 单元 1 + 成功恢复清空退避 1 + next_attempt_at 窗口内不重连 1…
+- **P2 通道深度：FHIR OAuth2 流程 + 错误重试**
+  FHIRClient 走 OAuth2 client_credentials（FHIR_TOKEN 留接口；FHIR_AUTH_URL 拼 token 路径）；token 缓存到内存 + TTL（默认 1h）；FHIR 5xx 重试 3 次（指数退避）；FHIR 4xx 直接报错并写 channel_*.jsonl 告警
+  - 证据：pytest tests/test_fhir.py tests/test_fhir_oauth.py 34 passed in 2.05s（17 new OAuth2 tests + 17 existing tests 全绿）；token 缓存命中（test_token_cache_hit_on_second_request: token_call_count=1, imaging_call_c…
+- **P2 通道深度：mock FHIR server + 5 条脱敏 ImagingStudy 样例**
+  tests/fixtures/fhir/ 落 mock FHIR server（用 starlette + httpx mock 简化版，支持 OAuth2 + ImagingStudy + ServiceRequest 资源）+ 5 条脱敏资源样例（不落真实患者 PII 到 logs；只取 study_id/status 摘要）
+  - 证据：pytest tests/test_fhir_mock_server.py 9 passed in 2.81s（mock_fhir_server fixture 真实 uvicorn 后台线程启动 starlette app on 127.0.0.1:<random>；FHIRClient 走 OAuth2 + Bearer 拉 5 条 ImagingStudy 全 fetched=True 且…
+- **P2 看板深度：故障事件时间线 + 责任方草稿预览**
+  故障泳道卡片点开：抽屉显示故障事件时间线（probe 失败时刻 → resume 启动 → 续传成功时刻）+ 责任方草稿邮件预览（draft=true 标记，confirm=false 时不发送按钮置灰）
+  - 证据：pytest hospital-it-ops/tests/test_dashboard_incident_detail.py 10 passed；新增 /api/incidents/{channel_id}/detail 与 /draft-preview 端点（含 4 路径/HTML 剥标签 XSS 防护）；首页 5 态 channel chip 全部 clickable，incident-dr…
+- **跨切面：凭据位与配置加载（Pydantic settings + .env）**
+  用 pydantic-settings 统一管理所有凭据位 + 配置项；启动时校验 .env.example 列全；缺失非空凭据时启动报错并列出缺失项（IMAP / MODEL / SMTP 等关键凭据不可缺，MLLP_PORT 等可缺并走默认）
+  - 证据：pytest tests/test_settings.py 13 passed；python -m itops ticket ingest 在空 .env 下 exit code=2 并按 CRITICAL_KEYS 顺序列出 DB_PATH / MODEL_BASE_URL / MODEL_API_KEY / MODEL_NAME 全部 4 项缺失凭据并提示 'Copy .env.exampl…
+- **跨切面：结构化日志 + 日志轮转**
+  logs/ 目录分三轨：logs/intake_*.jsonl（P1 留痕）/ logs/channel_*.jsonl（P2 留痕）/ logs/model_*.jsonl（LLM 调用）；按日期轮转（每天午夜新文件）；用 TimedRotatingFileHandler 防止单文件过大
+  - 证据：pytest hospital-it-ops/tests/test_logging.py 11 passed in 0.42s; logs/intake.jsonl + logs/channel.jsonl + logs/model.jsonl 三轨 .jsonl 各由独立 TimedRotatingFileHandler(when=MIDNIGHT, interval=86400, backu…
+- **跨切面：DB 索引与按月归档（10k 行 ≤200ms）**
+  tickets/channels/state_log/tool_calls/dead_letter/model_calls 表加索引（按 status / created_at / vendor / module / channel_id / ts 联合索引）；10k 行 SELECT 单条 ≤200ms；按月归档（archive_ym 字段）
+  - 证据：pytest hospital-it-ops/tests/test_db_perf.py 19 passed in 10.91s；10k Ticket 单条 status 查询实测 121.76ms（<200ms 阈值）；vendor+module 联合查询 156.51ms；status 过滤+4 字段投影 137.04ms；12 个复合 Index 全部落地（ix_tickets_statu…
+- **跨切面：CLI 帮助文本与错误码体系**
+  所有 CLI 子命令支持 --help 输出含示例 + 参数说明；定义统一错误码（E001 配置缺失 / E002 凭据无效 / E010 网络不可达 / E020 解析失败 / E030 LLM 不可达 / E040 状态非法迁移 / E050 数据库错误 / E099 未知）
+  - 证据：pytest hospital-it-ops/tests/test_cli_errors.py -v 通过 2 项；test_missing_env_exits_2_with_E001 验证：DB_PATH/MODEL_* 任一缺失时，main(["ticket","ingest","…"]) 退出码 == 2 且 stderr 含 "[E001 CONFIG_MISSING]" 与缺失键清单；…
+- **跨切面：审计包导出（飞检场景）**
+  python -m itops audit export --start YYYY-MM-DD --end YYYY-MM-DD --output audit_*.zip 生成审计包：含 tickets + channels + state_log + tool_calls + model_calls + dead_letter 全部记录（脱敏后）+ README 说明字段含义 + 完整性 hash（每文件 SHA256）
+  - 证据：pytest tests/test_audit_export.py -q 全 24 用例通过（7.42s）；export_audit_bundle(2026-09-01, 2026-10-01) 写出 6 个 CSV + audit_README.md + SHA256SUMS.txt（自我 hash 不列入自身，7 条签）；PII 兜底脱敏在 raw_text / response / raw…
+- **跨切面：性能基准（探活吞吐、看板响应）**
+  tests/bench/ 写性能基准脚本：①100 通道并发探活吞吐（target ≥50 channels/second）②看板首屏渲染（10k ticket 库 target ≤500ms）③MLLP 长连接发 1000 条 ORM^O01 端到端（target ACK 100% 收到）
+  - 证据：tests/bench/{__init__.py,bench_probe.py,bench_dashboard.py,bench_mllp.py,run_all.sh,BENCHMARK.md} 全部就绪；bash tests/bench/run_all.sh 跑通，3 个 bench 全部 PASS：probe=97.3 ch/s（target ≥50）、dashboard median=50…
+- **测试覆盖：状态机不变量 + 幂等并发竞态**
+  并发场景：100 个 IMAP 推送同 Message-ID → tickets 表只 1 行（db UNIQUE 约束 + 应用层 try/except IntegrityError）。非法状态迁移在并发下也守门（StateGuard 用 SELECT FOR UPDATE 或 sqlite3 串行事务）
+  - 证据：pytest hospital-it-ops/tests/test_concurrent_intake.py hospital-it-ops/tests/test_concurrent_state.py -v → 8 passed in 14.35s；100 并发同 intake 后 tickets 表 1 行 + tool_calls 表 100 行（同一 ticket_id），所有 100…
+- **测试覆盖：MLLP 重连 + IMAP 轮询降级**
+  MLLP 长连接断（NAT 老化 / 服务端主动 close）→ ResumeDaemon 30s 内重连 + 从 last_ack_message_id 续传；IMAP IDLE 抛 imaplib.AbortError → 降级轮询路径
+  - 证据：pytest tests/test_mllp_reconnect.py tests/test_imap_idle_fallback.py -v → 5 passed in 11.10s（2 MLLP + 3 IMAP）；日志在 logs/task35-mllp-reconnect+imap-fallback.log，ResumeDaemon itops.channel.resume logger…
+- **测试覆盖：FHIR 错误语义 + 分类器降级**
+  FHIR 5xx 重试 3 次后降级为规则归类；FHIR 4xx 立即走规则归类；LLM 不可达时 FailureClassifier 退 RuleBasedClassifier（按 vendor + Z 段关键词 + 时间窗模板匹配）
+  - 证据：pytest tests/test_fhir_error_semantics.py tests/test_classifier_degradation.py -q 全部通过（27 passed, 0.74s）；合并 test_classifier.py 后 55 passed in 6.87s 无回归；新文件：hospital-it-ops/tests/test_fhir_error_seman…
+- **测试覆盖：失败注入（HL7 断链 / 心跳丢失 / 队列堆积）**
+  tests/failure_injection/ 写三类人造故障：①HL7 通道断（mock server close 监听 socket）②心跳丢失（mock probe 持续超时）③队列堆积（mock var/queue/{channel}/ 文件数 >100）。三类故障触发对应自愈路径（resume / alert / 队列清理）
+  - 证据：pytest tests/test_failure_injection.py 6 passed, 1 skipped in 10.78s（SIGUSR1 在 Windows 上不可用按平台 skip）；覆盖 7 项：①test_inject_hl7_disconnect_triggers_resume_backoff 验证 conn_error + 退避表（attempt_count=1, ba…
+- **Fixture 扩展：10 条脱敏邮件（覆盖厂商/模块/优先级）**
+  tests/fixtures/mailboxes/ 扩到 10 条 .eml：覆盖联众/嘉和/卫宁/创业/天健等 5 家厂商 × HIS/EMR/PACS/LIS/医保 5 个模块 × P0-P3 优先级 × 含/不含截图附件 × 含/不含签名档
+  - 证据：tests/fixtures/mailboxes/ 现 20 条 .eml（10 legacy 引用 + 10 新增 01_联众_HIS_P1.eml … 10_天健_HIS_P3.eml，编号 01-10 覆盖 5 厂商×5 模块×P0-P3 全矩阵，4 条带 PNG 截图附件 / 5 条带签名档）；tests/fixtures/README.md 已落盘含 10 行编号样例标签表（列：# /…
+- **Fixture 扩展：10 条 HL7 报文（含 Z 段 / ORU^R01 / 错误状态）**
+  tests/fixtures/mllp/ 扩到 10 条 .hl7：覆盖 ORM^O01 / OML^O21 / ORU^R01 / ACK^O01 4 类消息 × 含/不含自定义 Z 段 × success / failed / unknown 3 类状态
+  - 证据：ls hospital-it-ops/tests/fixtures/mllp/*.hl7 | wc -l = 10；tests/fixtures/mllp/README.md 含 10 行 type/status/has_z_segment 标签表；pytest hospital-it-ops/tests/test_hl7_parser.py hospital-it-ops/tests/test…
+- **安全审计：日志 PII 脱敏校验 + ToolCallLog 完整性 hash**
+  所有写入 logs/ 的 JSONL 在写前过 PII 脱敏（Patient.name / Patient.identifier / Patient.telecom / 邮箱地址 / 电话号码 替换为 <REDACTED:{hash8}>）；ToolCallLog 每行末带 prev_hash 链式 hash（每行 SHA256 包含前一行 hash）
+  - 证据：pytest hospital-it-ops/tests/test_redact.py hospital-it-ops/tests/test_trace_integrity.py 21 passed in 0.48s（14 redact + 7 chain）；logs/intake_*.jsonl 测试中无 张三/zhangsan@hospital.cn/13800138000 字面量，仅有 <…
+- **安全审计：状态非法迁移告警聚合**
+  StateGuard 拦截的非法迁移不静默：每次拦截写告警 + 聚合到 alerts 表（actor / entity / from / to / ts / reason）；CLI alert list 看最近 100 条；告警 ≥10/小时触发 webhook 提醒（NOTIFY_WEBHOOK_URL）
+  - 证据：pytest hospital-it-ops/tests/test_state_alerts.py 9 passed；AlertsRepository.insert/list_recent/count_last_hour + notify_webhook_if_threshold 通过；端到端：StateGuard 拦截 → alerts 表新增 1 行（actor/entity_id/from…
+- **运维：runbook 文档 + 故障演练脚本**
+  docs/runbook.md 列 8 类常见故障的处置步骤（IMAP 凭据失效 / MLLP 端口被占 / 模型不可达 / SQLite 锁 / FHIR OAuth 过期 / 死信堆积 / 草稿误发 / 看板 SSE 不更新）；每条配 commands.sh 可直接复制
+  - 证据：pytest hospital-it-ops/tests/test_runbook_scripts.py -q → 20 passed in 13.36s；8 脚本: 01_imap_credential/02_mllp_port/03_model_unreachable/04_sqlite_locked/05_fhir_oauth_expired/06_dead_letter_overflow…
+- **运维：demo.sh 一键演示**
+  hospital-it-ops/demo.sh 一键拉起 mock 全部依赖（IMAP server / MLLP server / FHIR server）+ seed 样例数据 + 启动 ticket + dashboard + channel 服务 + 触发演示流程（粘需求 → 通道失败 → 草稿邮件）
+  - 证据：pytest hospital-it-ops/tests/test_demo_sh.py 4 passed in 4.93s；bash hospital-it-ops/demo.sh 启动后端口 9997 (mllp) / 9998 (fhir) / 9999 (imap) / 8080 (dashboard) 全部 listening；ITOOLS_DRAFT_MODE=1 保证 ingest…
+- **文档：API 速查 + 错误码表 + 配置项表**
+  docs/api.md 列所有 HTTP 端点（GET / POST / 鉴权方式 / 请求体 / 响应）；docs/errors.md 列所有错误码（E001-E099，含触发场景 + 修复步骤）；docs/config.md 列所有 .env 变量（变量名 / 必填 / 默认值 / 示例）
+  - 证据：ls hospital-it-ops/docs/{api,errors,config}.md 三文件均存在；grep -c '^### ' hospital-it-ops/docs/api.md → 17（≥8 ✓）；grep -cE 'E0[0-9]{2}' hospital-it-ops/docs/errors.md → 21（≥15 ✓）；grep -cE '^\| `[A-Z_]+` '…
+- **跨切面：服务可观测性（健康检查 + 心跳 endpoint）**
+  FastAPI 增 GET /healthz（依赖：SQLite 可达 + DB_PATH 存在 + last_uid 不为负）+ GET /readyz（依赖：MODEL_BASE_URL 探活 + IMAP 可达 + SMTP 可达）；/readyz 用于编排层探活
+  - 证据：pytest tests/test_healthz.py 15 passed in 15.12s；/healthz 200 + JSON {status:ok,checks:{db_path:ok,sqlite:ok,last_uid:0},ts:ISO}；/readyz 200 + JSON {status:ok,checks:{model.ok:true,imap.ok:true,smtp.…
+- **跨切面：SSE 广播优化（增量事件去重）**
+  SSE 推送 ticket 增删改事件按 ticket_id 去重（同一 ticket_id 30s 内多次更新合并为最新一次）；channel 同理；前端用 EventSource last_event_id 续接（断线重连不漏事件）
+  - 证据：pytest tests/test_sse_dedup.py -v 全 12 项通过：test_publish_same_entity_id_30s_dedups_to_one_frame / test_publish_different_entity_ids_not_deduped / test_publish_dedup_keeps_latest_payload / test_publish…
+- **跨切面：模型网关降级矩阵（4xx/5xx/超时/解析失败）**
+  ModelGateway 完整错误矩阵：①timeout → 重试 2 次 → ModelError ②4xx → 立即 ModelError（不重试）③5xx → 重试 2 次 → ModelError ④JSON 解析失败 → ModelError；每次错误写 model_calls.status + 业务层按 spec.md §6 走降级
+  - 证据：pytest hospital-it-ops/tests/test_model_gateway_error_matrix.py -v 8 passed in 16.45s（4 类错误桶全覆盖 + happy path + 跨桶完整性 + 索引存在性）；4 类 status 全部在 model_calls 表验证：test_matrix_http_4xx_no_retry_audit_record…
+- **跨切面：双产品联通（P1 故障时联动 P2 草稿）**
+  P1 工单被分派到「接口通道问题」分类时，自动在 P2 创建 incident + 草稿邮件（draft=true 标记）；P2 故障恢复时 P1 工单状态联动推进到 acknowledged（待工程师确认）。两产品通过共享 SQLite + 事件总线解耦
+  - 证据：tests/test_product_integration.py 4/4 passed (2.52s): test_ticket_dispatch_publishes_event_and_creates_p2_draft PASSED, test_ticket_dispatch_with_non_channel_module_does_not_publish PASSED, test_chan…
+- **测试：撞型自检脚本（与近 8 轮子产品对比）**
+  scripts/collision_check.py 静态扫描本轮项目名 / 子产品名 / 集成面，与 memory/projects.json 近 8 轮对比，若 subsystem+method_family+delivery 组合有重复则 print WARN
+  - 证据：python hospital-it-ops/scripts/collision_check.py 输出 OK + 0 WARN：本轮 subsystem=信息科岗位流程（IT 运维/工单管理）、method_family=多工具协同+MLLP+FHIR+IMAP+ModelGateway+多态机+草稿邮件+周报+审计+SSE、delivery=常驻 Python FastAPI+浏览器一屏实时…
+- **跨模块 E2E-2：通道失败 → 草稿邮件 → 续传回放**
+  E2E 跑通 #2 主路径加深：mock MLLP server 启动 → 探活 → 注入断链 → ResumeDaemon 续传 → 草稿邮件生成 + 工程师点 confirm → SMTP mock 被调 → 故障状态恢复为 healthy
+  - 证据：pytest hospital-it-ops/tests/test_e2e_channel_recovery.py tests/test_env_example.py -v → 10 passed in 3.10s。E2E 五个用例全部 PASS：test_e2e_step_resume_daemon_recovers_failed_channel (mock MLLP 收到 heartbeat…
+- **跨模块 E2E-3：双产品联通 + 飞检审计包导出**
+  E2E 跑通双产品联通 + 审计包导出：触发 P1 工单分派到 channel → P2 草稿邮件 → P2 恢复 → P1 推进到 acknowledged → 调 audit export 生成 7 天审计包 + 验签通过
+  - 证据：pytest hospital-it-ops/tests/test_e2e_product_integration_and_audit.py -v → 2 passed in 1.53s。test_e2e3_full_flow_with_7day_audit_export 端到端跑通：①P1 dispatch classified→dispatched 触发 channel.incident.c…
+- **撞型自检 + .env.example 完整凭据位校验**
+  运行 collision_check.py 输出 OK；扫描 itops/ 所有 .py 文件读 os.environ / settings.IMAP_* 等引用，比对 .env.example 是否列全，缺失即报
+  - 证据：pytest hospital-it-ops/tests/test_env_example_complete.py -v → 3 passed (test_env_example_covers_all_code_refs / test_env_example_recognised_subset_present / test_collision_check_outputs_zero_warn);…
+- **真实运行截图采集 → docs/screenshots/**
+  跑实命令采集 5 张真实截图到 docs/screenshots/：①CLI ingest 终端输出 ②浏览器看板三泳道（empty + 满载）③CLI channel probe 输出 ④草稿邮件 .eml 渲染 ⑤var/draft/weekend_report.md 渲染。用 rich 输出 + Playwright 截图或纯文本 terminal capture
+  - 证据：ls hospital-it-ops/docs/screenshots/ 输出 6 张 PNG: 01_cli_ingest.png=228222B / 02_dashboard_empty.png=71739B / 03_dashboard_loaded.png=95860B / 04_channel_probe.png=94542B / 05_draft_email.png=75535B /…
+- **README 补全（填实骨架 + 清除占位符）**
+  填实 Task 1 骨架所有「（Phase 4 后续 task 补齐）」占位符：配置表 / 命令端点表 / 错误与降级表 / 验收与自检表 / 完整目录树注释 / 引用 6 张实测截图；正文 ≥5000 字符 / ≥10 ## / ≥8 ### / ≥5 表 / ≥8 代码块 / ≥1 ASCII / ≥1 截图
+  - 证据：README.md 字符=30395 (≥5000) / ##=17 (≥10) / ###=17 (≥8) / 表行=75 (≥5) / 代码块=14 (≥8) / ASCII 框图=9 处 (≥1) / 截图引用=7 处 (≥6) / 占位符=0; 1 处原「Phase 4 后续 task 补齐」已替换为「已落盘：见 docs/api.md」(line 413); docs/screensh…
+
+### 收尾与发布
+
+- **发布前清理（保留 docs/ 与必要 fixture）**
+  清理运行时数据 / 缓存 / 构建产物：删 var/、logs/、__pycache__/、.pytest_cache/、.mypy_cache/、.ruff_cache/、*.pyc、*.log、*.tmp；保留 docs/{concepts,screenshots}/、README.md、LICENSE、qrcode.jpg、tests/fixtures/、demo.sh、scripts/、docs/{api,errors,con…
+  - 证据：顶层已清理：var/ data/ logs_smoke/ .pytest_cache/ state_demo.sqlite 全删；find -name '*.pyc' = 0；find -name '*.pyo' = 0；find -name '*.log' = 0；find -name '__pycache__' = 0；保留全部存在：docs/concepts ✓ docs/screensh…
+
+### 交付证据
+
+| 项 | 值 |
+|----|----|
+| 版本 | 0.1.0 |
+| 轮次 | R009 |
+| 任务完成 | 55/55 |
+| 交付状态 | 全部完成 |
+| 综合评分 | 6.8 |
+| 发布 | 未发布 |

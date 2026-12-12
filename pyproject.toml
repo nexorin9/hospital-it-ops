@@ -1,0 +1,39 @@
+[project]
+name = "hospital-it-ops"
+version = "0.1.0"
+description = "信息科工单与通道自愈系统 — Hospital IT Ops (tickets + channel self-healing)"
+requires-python = ">=3.11"
+readme = "README.md"
+license = { text = "MIT" }
+authors = [
+    { name = "ChaosForge" }
+]
+keywords = ["hospital", "healthcare-it", "helpdesk", "ml", "hl7", "fhir"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Healthcare Industry",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Office/Business",
+    "Topic :: System :: Monitoring",
+]
+
+[project.scripts]
+itops = "itops.__main__:main"
+
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["itops*"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"

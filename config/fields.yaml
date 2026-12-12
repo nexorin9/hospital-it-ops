@@ -1,0 +1,77 @@
+# 工单字段口径（tickets 表 + Intake/IntakeUuid 的核心列）
+# ───────────────────────────────────────────────────────────────────────────
+# 这是 SSOT（Single Source of Truth），跨代码、看板、草稿邮件、审计导出共用
+# 字段命名变化时须同步 itops/ticket/{ingest,store}.py 与 docs/api.md
+# ───────────────────────────────────────────────────────────────────────────
+
+ticket:
+  intake_uuid:
+    type: string
+    description: "入站时生成的 UUIDv4；幂等去重的最外层键（CLI 可为空，仅 message_id 入站）"
+    indexed: true
+    unique: true
+  source:
+    type: enum
+    values: [imap, http, webhook, cli]
+    description: "入站通道类型，决定是否走后续 webhook 二次确认"
+  message_id:
+    type: string
+    description: "上游系统唯一标识；IMAP Message-ID / HTTP X-Request-ID / Webhook msg_id"
+    indexed: true
+    unique_partial: "source,message_id"   # (source, message_id) 联合唯一；CLI 入口允许多个 NULL
+  vendor:
+    type: enum
+    values: [his-vendor-a, his-vendor-b, emr-vendor-a, pacs-vendor-a, lis-vendor-a, insurance-platform, unknown]
+    description: "责任方厂商，由 VendorInfer 工具或人工 override 推断"
+  module:
+    type: enum
+    values: [opd, ipd, tech, insurance, emr, channel, other]
+    description: "业务模块；模块 = channel 时触发 P1↔P2 联动（详见 spec.md）"
+  priority:
+    type: enum
+    values: [P0, P1, P2, P3]
+    description: "P0=立即响应 / P1=当日 / P2=本周 / P3=观察"
+  status:
+    type: enum
+    values: [intake, classified, dispatched, acknowledged, resolved, archived]
+    description: "6 态机当前态；非法迁移抛 StateTransitionError"
+  subject:
+    type: string
+    description: "工单标题（截断 ≤120 字符）"
+  raw_text:
+    type: text
+    description: "原始入站文本（邮件正文 / HTTP body / Webhook 卡片文本）"
+  attachments_meta:
+    type: json
+    description: "附件元数据列表 [{filename, sha256, mime, size_bytes}]；不含附件二进制"
+  created_at:
+    type: timestamp
+    indexed: true
+    description: "入站时间（UTC）"
+  updated_at:
+    type: timestamp
+    description: "最后一次状态变更（UTC）"
+  assigned_to:
+    type: string
+    nullable: true
+    description: "责任方 / 工程师用户名；null = 待分派"
+
+# state_log：每次状态迁移写一行
+state_log:
+  fields: [entity_type, entity_id, from_state, to_state, actor, reason, ts]
+  description: "状态机迁移流水；非法迁移写入 alerts 表（不写 state_log）"
+
+# tool_calls：每次工具调用留痕
+tool_calls:
+  fields: [tool_call_id, intent, ticket_id, channel_id, name, args, content, prompt_hash, model_name, latency_ms, status, ts]
+  description: "工具调用全量留痕，结构化 JSON；PII 字段经 redact_pii 后再写盘"
+
+# model_calls：LLM 调用统计
+model_calls:
+  fields: [call_id, prompt_hash, model_name, latency_ms, prompt_tokens, completion_tokens, status, error_code, ts]
+  description: "LLM 调用成本与失败矩阵；status ∈ {ok, timeout, http_4xx, http_5xx, schema_failed, parse_failed}"
+
+# dead_letter：HL7 / FHIR 解析失败入此
+dead_letter:
+  fields: [message_id, channel_id, raw, parse_error, last_retry_at, retry_count]
+  description: "失败入站报文；raw 截前 500 字符，避免日志过大"

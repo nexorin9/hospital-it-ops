@@ -1,0 +1,26 @@
+{
+  "resourceType": "ImagingStudy",
+  "id": "study-004",
+  "status": "entered-in-error",
+  "subject": {"reference": "Patient/redacted", "display": "已脱敏"},
+  "started": "2026-10-14T11:25:00+08:00",
+  "modality": [
+    {"system": "DICOM", "code": "XA", "display": "X-Ray Angiography"}
+  ],
+  "procedureCode": [
+    {
+      "coding": [
+        {
+          "system": "http://snomed.info/sct",
+          "code": "33367000",
+          "display": "冠状动脉造影"
+        }
+      ],
+      "text": "冠状动脉造影"
+    }
+  ],
+  "series": [],
+  "note": [
+    {"text": "样例 4：冠脉造影，状态 entered-in-error（错录后作废）。已脱敏处理。"}
+  ]
+}

@@ -1,0 +1,28 @@
+From: pharmacy.ops <pharmacy.ops@example-hospital.invalid>
+To: itops <itops@example-hospital.invalid>
+Subject: 药房库存盘点系统异常
+Date: Tue, 14 Oct 2026 14:08:00 +0800
+Message-ID: <pharmacy-inventory-2026-001@example-hospital.invalid>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+
+信息科同事：
+
+今天上午 09:30 药房库存盘点系统出现异常，盘点数据与 HIS 计费数据存在
+明显差异，怀疑是昨晚结算后库存同步链路未触发。
+
+影响范围：
+- 门诊药房：与 HIS 库存差异约 23 个品种
+- 住院药房：与 HIS 库存差异约 11 个品种
+- 麻精药品双锁未受影响（独立通道）
+
+请求协助：
+1. 检查 var/log/sync.log 昨夜 22:00-23:00 之间的同步任务是否完成
+2. 拉取最近 1 小时 var/log/inventory_sync_*.log 是否有报错
+3. 必要时手动重跑 inventory_sync 任务
+
+如有进展请回执，临床 11:00 之后会再追一次。
+
+—— 药库 赵老师
+   门诊药房 / 住院药房
+   分机 2401

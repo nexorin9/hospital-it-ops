@@ -1,0 +1,28 @@
+From: "联众技术支持" <lianzhong.support@vendor.invalid>
+To: itops <itops@example-hospital.invalid>
+Subject: [联众/HIS] 价表同步任务偶发失败 - P1
+Date: Wed, 15 Oct 2026 09:21:14 +0800
+Message-ID: <lianzhong-his-pricelist-2026q4-001@vendor.invalid>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+
+信息科同事：
+
+我方（联众）部署的 HIS 价表同步客户端今天上午 09:00 起出现
+偶发失败，错误率约 3%（正常 0.1%）。失败任务会重试 3 次后
+落到贵院的 var/log/his/sync_fail.log。
+
+观察到的现象：
+- 错误集中在 09:00 - 09:15 段，其它时段正常
+- 错误码：HISC-503-A，上游价表服务返回 503
+- 我方侧已扩容价表服务，怀疑是网络抖动
+
+环境信息：
+- 客户端版本：联众 HIS-Sync 4.7.2
+- 上游服务：联众价表中心（vpc-联众-his-pricelist）
+- 抓包：今天 09:10 抓了 5 分钟，详见附件（待补）
+
+请协助核对 var/log/his/sync_fail.log 09:00 - 09:15 段的
+失败条目数量是否与我方对得上。谢谢。
+
+—— 联众技术支持 王工

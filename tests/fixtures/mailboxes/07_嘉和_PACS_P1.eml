@@ -1,0 +1,44 @@
+From: "嘉和 PACS 售后" <jiahe.support@vendor.invalid>
+To: itops <itops@example-hospital.invalid>
+Subject: [嘉和/PACS] 阅片终端偶发崩溃 - P1
+Date: Wed, 15 Oct 2026 15:18:00 +0800
+Message-ID: <jiahe-pacs-crash-2026-001@vendor.invalid>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="----=_Part_20261015_1518_001"
+
+------=_Part_20261015_1518_001
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: quoted-printable
+
+信息科：
+
+我方（嘉和 PACS）今天下午 14:50 收到放射科反馈：PACS
+阅片终端出现间歇性崩溃。已在 14:50 抓到错误截图（见
+附件 jiahe_pacs_crash_20261015_1450.png）。
+
+情况：
+- 只在轮值医生就诊时出现
+- 14:00 - 15:30 之间发生 2 次（医生姓名已脱敏）
+- 部分时间窗口已运行 1 小时以上，怀疑与窗口长时间
+  开展有关
+- 前端版本：嘉和 PACS-Viewer 5.1.0 (Build 20251012)
+- 中间件日志 var/log/pacs/middleware.log 未捕获异常
+
+我方怀疑是窗口源文件引起的内存错误，建议在贵院审核
+系统里加入监控。我方工程师可在今天 18:00 前到现场。
+
+—— 嘉和 PACS 售后 陈工
+   嘉和影像事业部
+   工作邮箱：jiahe.support@vendor.invalid
+   院方驻点：嘉和远程支持中心
+
+本邮件含商业合作信息。如您非预期收件人，请删除并通知发件人。
+
+------=_Part_20261015_1518_001
+Content-Type: image/png; name="jiahe_pacs_crash_20261015_1450.png"
+Content-Disposition: attachment; filename="jiahe_pacs_crash_20261015_1450.png"
+Content-Transfer-Encoding: base64
+
+iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=
+
+------=_Part_20261015_1518_001--

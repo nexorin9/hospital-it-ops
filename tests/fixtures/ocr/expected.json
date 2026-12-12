@@ -1,0 +1,15 @@
+{
+  "01_chinese_screenshot.png": [
+    "信息科工单：HIS 价表同步失败",
+    "提交人：张工 (信息科)",
+    "时间：2026-10-14 09:12",
+    "请协助核对 编码 与 收费项目"
+  ],
+  "02_mixed_cjk_eng.png": [
+    "PACS ServiceRequest timeout",
+    "request_id: SR-2026-1014-008",
+    "请协助对接 RIS 接口",
+    "ext-1234  ext-5678"
+  ],
+  "03_low_resolution.png": "low-resolution downscale of 02 (text may not decode)"
+}

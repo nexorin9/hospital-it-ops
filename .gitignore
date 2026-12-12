@@ -1,0 +1,60 @@
+# Runtime secrets and virtualenv
+.env
+.env.local
+venv/
+.venv/
+env/
+
+# Python bytecode and caches
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Build / distribution
+dist/
+build/
+*.egg-info/
+*.egg
+
+# Node (in case we ever add JS tooling)
+node_modules/
+.next/
+.nuxt/
+
+# Runtime data and logs (NOT docs/, NOT tests/fixtures/)
+var/
+logs/
+data/
+*.log
+*.tmp
+*.temp
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local artifacts (kept OUT of repo, will be re-created on first run)
+*.sqlite
+*.sqlite-journal
+*.db
+coverage.xml
+
+# Score / round metadata (NEVER in project)
+score.json
+
+# IMPORTANT: keep docs/, qrcode.jpg, README.md, LICENSE, tests/fixtures/ tracked
+!docs/
+!docs/concepts/
+!docs/screenshots/
+!qrcode.jpg
+!README.md
+!LICENSE
+!tests/fixtures/

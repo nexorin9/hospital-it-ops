@@ -1,0 +1,20 @@
+From: chen.jing <chen.jing@example-hospital.invalid>
+To: itops <itops@example-hospital.invalid>
+Subject: PACS 阅片 影像加载慢
+Date: Tue, 14 Oct 2026 11:08:17 +0800
+Message-ID: <pacs-exam-2026-001@example-hospital.invalid>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+
+信息科：
+
+放射科门诊 PACS 阅片影像加载慢，今天上午尤其明显，单张 CT 序列
+需要 30 秒以上才能打开第一帧，影响门诊出报告。
+
+观察到的现象：
+- 影像存储节点磁盘 IO 长时间 100%
+- 工作站调图协议有重传
+- 急诊通道正常
+
+请协助排查，谢谢。
+—— 放射科 陈老师

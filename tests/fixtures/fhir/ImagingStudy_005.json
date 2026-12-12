@@ -1,0 +1,26 @@
+{
+  "resourceType": "ImagingStudy",
+  "id": "study-005",
+  "status": "unknown",
+  "subject": {"reference": "Patient/redacted", "display": "已脱敏"},
+  "started": "2026-10-14T13:50:00+08:00",
+  "modality": [
+    {"system": "DICOM", "code": "PT", "display": "Positron Emission Tomography"}
+  ],
+  "procedureCode": [
+    {
+      "coding": [
+        {
+          "system": "http://snomed.info/sct",
+          "code": "82918005",
+          "display": "PET/CT"
+        }
+      ],
+      "text": "PET/CT"
+    }
+  ],
+  "series": [],
+  "note": [
+    {"text": "样例 5：PET/CT，状态 unknown（来源系统未回报）。已脱敏处理。"}
+  ]
+}

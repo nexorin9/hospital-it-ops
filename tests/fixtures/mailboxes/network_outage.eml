@@ -1,0 +1,23 @@
+From: ward.network <ward.network@example-hospital.invalid>
+To: itops <itops@example-hospital.invalid>
+Subject: 住院部 12 楼网络中断
+Date: Tue, 14 Oct 2026 17:05:00 +0800
+Message-ID: <network-outage-2026-001@example-hospital.invalid>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+
+信息科紧急：
+
+住院部 12 楼（呼吸内科二病区）整层网络中断，护士站终端、移动护理
+PDA、医生工作站全部无法联网。17:00 起发生，影响：
+
+- 在床 38 位患者
+- 当班护士 12 人
+- 当班医生 5 人
+- 危急值无法通过 PDA 推送
+- 医嘱执行录入已切换到应急纸质流程
+
+请求立刻派人现场支援，12 楼弱电井在护士站对面。
+联系电话：护士站 8801；值班医生 138-0011-9000
+
+—— 呼吸内科二病区 护士长 林老师

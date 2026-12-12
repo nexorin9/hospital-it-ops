@@ -1,0 +1,41 @@
+From: pacs.radiology <pacs.radiology@example-hospital.invalid>
+To: itops <itops@example-hospital.invalid>
+Subject: PACS 阅片终端报错截图（带附件）
+Date: Tue, 14 Oct 2026 15:30:00 +0800
+Message-ID: <pacs-screenshot-2026-001@example-hospital.invalid>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="----=_Part_20261014_1530_001"
+
+------=_Part_20261014_1530_001
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: quoted-printable
+
+信息科：
+
+放射科 PACS 阅片终端今天下午出现间歇性崩溃，已在 14:50 抓到
+=E9=94=99=E8=AF=AF截图（见附件 pacs_crash_20261014_1450.png）。
+
+=E6=83=85=E5=86=B5=EF=BC=9A
+- =E5=8F=AA=E5=9C=A8=E8=BD=AE=E5=80=BC=E5=8C=BB=E7=94=9F=E5=B0=B1=E8=AF=BB=E6=97=B6=E5=87=BA=E7=8E=B0
+- =E5=B7=B2=E7=BB=8F=E5=8F=91=E7=94=9F 2 =E6=AC=A1=EF=BC=88=E5=8C=BB=E7=94=9F=E5=A7=93=E5=90=8D=E5=B7=B2=E8=84=B1=E6=95=8F=EF=BC=89
+- =E9=83=A8=E5=88=86=E6=97=B6=E9=97=B4=E7=AA=97=E5=8F=A3=E5=B7=B2=E8=BF=90=E8=A1=8C 1 =E5=B0=8F=E6=97=B6=E4=BB=A5=E4=B8=8A=EF=BC=8C=E5=8F=AF=E8=83=BD=E5=92=8C=E7=AA=97=E5=8F=A3=E9=95=BF=E6=97=B6=E9=97=B4=E5=BC=80=E5=B1=95=E6=9C=89=E5=85=B3
+
+=E5=8F=82=E8=80=83=E4=BF=A1=E6=81=AF=EF=BC=9A
+- =E5=8F=AA=E5=9C=A8 14:00 - 15:30 =E4=B9=8B=E9=97=B4=E5=87=BA=E7=8E=B0
+- =E5=89=8D=E7=AB=AF=E7=89=88=E6=9C=AC=EF=BC=9APACS-Viewer 4.2.1 (Build 20250923)
+- =E4=B8=AD=E9=97=B4=E4=BB=B6=E6=97=A5=E5=BF=97 var/log/pacs/middleware.log =E6=9C=AA=E6=8D=95=E8=8E=B7=E5=BC=82=E5=B8=B8
+
+=E8=AF=B7=E5=8D=8F=E5=8A=A9=E6=9F=A5=E7=9C=8B=E6=98=AF=E5=90=A6=E4=B8=BA=E7=AA=97=E5=8F=A3=E6=BA=90=E6=96=87=E4=BB=B6=E5=BC=95=E8=B5=B7=E7=9A=84=E5=86=85=E5=AD=98=E9=94=99=E8=AF=AF=EF=BC=8C
+=E5=B9=B6=E5=9C=A8=E5=AE=A1=E6=A0=B8=E7=B3=BB=E7=BB=9F=E9=87=8C=E5=8A=A0=E5=85=A5=E7=9B=91=E6=8E=A7=E3=80=82
+
+=EF=BC=8D=EF=BC=8D =E6=94=BE=E5=B0=84=E7=A7=91 PACS =E7=BB=84
+=EF=BC=8D=EF=BC=8D 2026-10-14 15:30
+
+------=_Part_20261014_1530_001
+Content-Type: image/png; name="pacs_crash_20261014_1450.png"
+Content-Disposition: attachment; filename="pacs_crash_20261014_1450.png"
+Content-Transfer-Encoding: base64
+
+iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=
+
+------=_Part_20261014_1530_001--

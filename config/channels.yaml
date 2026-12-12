@@ -1,0 +1,62 @@
+# 通道字段口径（channels 表 + 5 态机 + 留痕）
+# ───────────────────────────────────────────────────────────────────────────
+# 这是 SSOT；字段命名变化时须同步 itops/channel/{mllp,hl7,fhir,store,resume}.py
+# ───────────────────────────────────────────────────────────────────────────
+
+channel:
+  channel_id:
+    type: string
+    description: "通道唯一标识（kebab-case，如 pacs-his、lis-orm、his-orm）"
+    indexed: true
+    unique: true
+  vendor:
+    type: enum
+    values: [his-vendor-a, his-vendor-b, emr-vendor-a, pacs-vendor-a, lis-vendor-a, insurance-platform, unknown]
+    description: "对端厂商；用于 FailureClassifier 模板匹配"
+  protocol:
+    type: enum
+    values: [mllp, fhir, http, smtp]
+    description: "通道协议；mllp = HL7 v2 over TCP（自带分帧）/ fhir = FHIR R4 REST / http = 自定义 HTTP 拉取 / smtp = 邮件"
+  status:
+    type: enum
+    values: [healthy, degraded, failed, resuming, recovered]
+    description: "5 态机当前态；非法迁移抛 StateTransitionError"
+  last_ack_message_id:
+    type: string
+    nullable: true
+    description: "上一次成功 ACK 的 message_id；续传起点（resume.py 读此字段）"
+  last_success_ts:
+    type: timestamp
+    nullable: true
+    description: "上一次成功 ACK 时间（UTC）"
+  last_probe_ts:
+    type: timestamp
+    nullable: true
+    description: "上一次探活时间（UTC）"
+  consecutive_failures:
+    type: integer
+    description: "连续失败次数；≥3 触发 failed 状态"
+  notes:
+    type: text
+    nullable: true
+    description: "运维备注（草稿邮件 / 工程师手动填）"
+
+# channel_resume_state：续传退避状态
+channel_resume_state:
+  fields: [channel_id, last_attempt_at, backoff_seconds, attempt_count]
+  description: "ResumeDaemon 退避状态；失败按 60→120→300s 指数退避"
+
+# alerts：状态非法迁移、探活超时、LLM 不可达等告警聚合
+alerts:
+  fields: [alert_id, alert_type, severity, actor, entity_type, entity_id, payload, ts]
+  description: "告警聚合；severity ∈ {info, warn, error, critical}；count_last_hour ≥ 10 触发 webhook"
+
+# imap_state：IMAP IDLE last_uid 持久化
+imap_state:
+  fields: [folder, last_uid, last_poll_ts]
+  description: "IMAP 入站续拉锚点；重连 / 重启不漏单"
+
+# audit：审计包导出完整性
+audit:
+  fields: [audit_id, actor, action, entity_type, entity_id, payload, ts]
+  description: "审计日志；audit export 时一并打包"

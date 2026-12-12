@@ -1,0 +1,42 @@
+From: "创业 LIS 售后" <chuangye.support@vendor.invalid>
+To: itops <itops@example-hospital.invalid>
+Subject: [创业/LIS] 危急值推送告警失败 - P1
+Date: Wed, 15 Oct 2026 11:38:00 +0800
+Message-ID: <chuangye-lis-critical-2026-001@vendor.invalid>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="----=_Part_20261015_1138_001"
+
+------=_Part_20261015_1138_001
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: quoted-printable
+
+信息科：
+
+我方（创业 LIS）危急值推送通道今天 11:30 之后出现
+告警失败，已确认 11:30 - 11:38 之间有 3 例危急值未
+送达责任医生手机。
+
+危急值详情（脱敏）：
+- 检验项：血钾 K+ （危急值范围）
+- 患者标识：脱敏样例 1 / 脱敏样例 2 / 脱敏样例 3
+- 责任医生：心内科值班 / 内分泌值班 / 急诊值班
+- 通道：短信 + 钉钉（双通道都失败）
+
+我方抓包截图见附件 chuangye_lis_alert_20261015_113=
+5.png。错误码 CY-LIS-ALERT-503。
+
+我方侧短信网关已确认在 11:32 短暂 503（运营商侧）。
+建议：
+1. 走 12320 应急通道补推
+2. 必要时由我方工程师对接运营商确认 503 时段
+
+—— 创业 LIS 售后 吴工
+
+------=_Part_20261015_1138_001
+Content-Type: image/png; name="chuangye_lis_alert_20261015_1135.png"
+Content-Disposition: attachment; filename="chuangye_lis_alert_20261015_1135.png"
+Content-Transfer-Encoding: base64
+
+iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=
+
+------=_Part_20261015_1138_001--

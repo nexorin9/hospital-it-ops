@@ -1,0 +1,44 @@
+From: "嘉和电子病历支持" <jiahe.support@vendor.invalid>
+To: itops <itops@example-hospital.invalid>
+Subject: [嘉和/EMR] 心内科病历模板无法保存 - P0 紧急
+Date: Wed, 15 Oct 2026 10:42:08 +0800
+Message-ID: <jiahe-emr-template-2026-001@vendor.invalid>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="----=_Part_20261015_1042_001"
+
+------=_Part_20261015_1042_001
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: quoted-printable
+
+信息科紧急：
+
+我方（嘉和电子病历）今天上午 10:30 起收到心内科反馈：病历
+模板保存时提示"模板结构校验失败"，影响病房交班。
+
+我方工程师远程查看现场，截图见附件 jiahe_emr_err_20261015_=
+1030.png。错误码 E_EMR_TPL_VALIDATE_0041。
+
+怀疑是贵院昨晚推送的字典更新包与我方模板结构不兼容。请协助：
+
+1. 确认昨晚字典更新包 var/patch/dict_20261014.zip 是否
+   包含 emr.tpl.compatibility 字段
+2. 必要时回滚到我方 7.4.1 旧版本模板
+3. 我方工程师可在 30 分钟内到现场支持
+
+嘉和电子病历客户成功团队
+内线分机：8001
+移动电话：+86-XXX-XXXX-XXXX（已脱敏）
+工作邮箱：jiahe.support@vendor.invalid
+院方位置：嘉和远程支持中心
+服务时间：7×24（紧急工单 1 小时内响应）
+
+本邮件含商业合作信息。如您非预期收件人，请删除并通知发件人。
+
+------=_Part_20261015_1042_001
+Content-Type: image/png; name="jiahe_emr_err_20261015_1030.png"
+Content-Disposition: attachment; filename="jiahe_emr_err_20261015_1030.png"
+Content-Transfer-Encoding: base64
+
+iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=
+
+------=_Part_20261015_1042_001--

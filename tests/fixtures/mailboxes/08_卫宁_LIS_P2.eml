@@ -1,0 +1,26 @@
+From: "卫宁 LIS 售后" <weining.support@vendor.invalid>
+To: itops <itops@example-hospital.invalid>
+Subject: [卫宁/LIS] 标本条码规则升级预告 - P2
+Date: Wed, 15 Oct 2026 16:00:00 +0800
+Message-ID: <weining-lis-barcode-2026-001@vendor.invalid>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+
+信息科同事：
+
+我方（卫宁 LIS）将于 11/01 起启用新版标本条码规则，
+主要变化是从 Code 39 升级到 Code 128，支持科室编码
+前缀（如 CC 心内科、XR 放射科）。
+
+变更说明：
+- 切换时间：2026-11-01 02:00
+- 兼容窗口：11/01 - 11/15（双规则并行）
+- 影响模块：标本采集、检验前处理
+- 配套文档：weining_lis_barcode_v2.pdf（已上传到
+  贵院 var/doc/vendor/ 目录）
+
+建议：
+1. 11/01 前完成自助打印机的固件升级
+2. 11/15 前完成所有外送标本条码打印模板的切换
+
+如需现场支持请提前 3 个工作日预约。

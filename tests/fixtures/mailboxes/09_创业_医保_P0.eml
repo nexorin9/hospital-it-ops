@@ -1,0 +1,47 @@
+From: "创业医保对接" <chuangye.support@vendor.invalid>
+To: itops <itops@example-hospital.invalid>
+Subject: [创业/医保] DRG 分组规则季度升级 - P0 公告
+Date: Wed, 15 Oct 2026 16:42:00 +0800
+Message-ID: <chuangye-insurance-drg-2026-001@vendor.invalid>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="----=_Part_20261015_1642_001"
+
+------=_Part_20261015_1642_001
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: quoted-printable
+
+信息科 / 医保办：
+
+我方（创业医保对接）将于 10/20 凌晨切换 DRG 分组规
+则至 2026Q4 版（医保版 CHS-DRG 3.2）。
+
+主要变化：
+- 新增分组 ADRG 9 个，废除 ADRG 3 个
+- 调整并发症/合并症列表（MCC/CC 表）47 条
+- 切换期间 /drg/group 接口降级为只读（约 15 分钟）
+- 配套字典文件 chuangye_drg_2026q4.zip（约 6.8 MB）
+
+切换后核对步骤：
+1. 抓 50 例出院病历在 02:30 跑回放，对比切换前后
+   入组结果
+2. 重点关注 5 个高变更 ADRG 的入组率波动
+3. 异常病历由医保办人工复核后入差异台账
+
+回放工具配置截图见附件 chuangye_drg_replay_202610=
+20.png。如需现场支持请回邮。
+
+创业医保对接 客户成功部
+驻场：医保办 2 楼 208 室
+内线：7710
+工作邮箱：chuangye.support@vendor.invalid
+
+本邮件含医保合作敏感信息。如您非预期收件人，请删除并通知发件人。
+
+------=_Part_20261015_1642_001
+Content-Type: image/png; name="chuangye_drg_replay_20261020.png"
+Content-Disposition: attachment; filename="chuangye_drg_replay_20261020.png"
+Content-Transfer-Encoding: base64
+
+iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=
+
+------=_Part_20261015_1642_001--

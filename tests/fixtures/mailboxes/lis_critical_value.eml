@@ -1,0 +1,21 @@
+From: lis.alarm <lis.alarm@example-hospital.invalid>
+To: itops <itops@example-hospital.invalid>
+Subject: LIS 危急值告警失败 - 血钾
+Date: Tue, 14 Oct 2026 11:42:03 +0800
+Message-ID: <lis-critical-2026-001@example-hospital.invalid>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+
+信息科：
+
+检验科危急值推送告警失败，11:30 之后血钾危急值未送达责任医生手机，
+目前在 11:30 - 11:42 之间有 3 例危急值未通知到人。
+
+危急值详情：
+- 患者：脱敏样例 A / 脱敏样例 B / 脱敏样例 C
+- 项目：血钾 K+
+- 责任医生：心内科值班、内分泌值班、急诊值班
+- 通道：短信 + 钉钉
+
+请立刻协助处理并回执。
+—— 检验科 LIS 系统

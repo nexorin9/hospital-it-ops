@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>信息科工单看板 — hospital-it-ops</title>
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <h1>信息科工单看板</h1>
+    <div class="topbar-counts">
+      <span class="count-pill count-total">活跃：<strong id="count-total">{{ total_active }}</strong></span>
+      <span class="count-pill count-待分派" style="background:#1f4e79">待分派：<strong id="count-待分派">{{ counts.get("待分派", 0) }}</strong></span>
+      <span class="count-pill count-进行中" style="background:#2e7d32">进行中：<strong id="count-进行中">{{ counts.get("进行中", 0) }}</strong></span>
+      <span class="count-pill count-待复核" style="background:#c62828">待复核：<strong id="count-待复核">{{ counts.get("待复核", 0) }}</strong></span>
+    </div>
+    <div class="topbar-health" id="topbar-health" title="服务可观测性：左 healthz / 右 readyz"
+         aria-label="服务健康状态">
+      <span class="health-dot health-dot-ok" id="healthz-dot" title="healthz: liveness"></span>
+      <span class="health-dot health-dot-ok" id="readyz-dot" title="readyz: readiness (model/imap/smtp)"></span>
+    </div>
+  </header>
+
+  {# ===== 筛选条（GET 表单；submit 触发整页重渲染，无需 JS） ===== #}
+  <section class="filter-bar" aria-label="工单筛选">
+    <form method="get" action="/" class="filter-form" id="filter-form">
+      <div class="filter-group">
+        <label for="filter-vendor">责任方</label>
+        <select name="vendor" id="filter-vendor">
+          <option value="">全部</option>
+          {% for v in vendor_options %}
+          <option value="{{ v }}" {% if filters.vendor == v %}selected{% endif %}>{{ v }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="filter-group">
+        <label for="filter-module">模块</label>
+        <select name="module" id="filter-module">
+          <option value="">全部</option>
+          {% for m in module_options %}
+          <option value="{{ m }}" {% if filters.module == m %}selected{% endif %}>{{ m }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <fieldset class="filter-group filter-group-checkbox">
+        <legend>优先级</legend>
+        {% for p in ["P0", "P1", "P2", "P3"] %}
+        <label class="filter-check">
+          <input type="checkbox" name="priority" value="{{ p }}"
+                 {% if p in (filters.priority or []) %}checked{% endif %}>
+          <span class="priority-{{ p|lower }}">{{ p }}</span>
+        </label>
+        {% endfor %}
+      </fieldset>
+      <fieldset class="filter-group filter-group-checkbox">
+        <legend>状态</legend>
+        {% for s, label in [("intake","待预处理"),("classified","待分派"),("dispatched","已派出"),("acknowledged","已接单"),("resolved","已解决")] %}
+        <label class="filter-check">
+          <input type="checkbox" name="status" value="{{ s }}"
+                 {% if s in (filters.status or []) %}checked{% endif %}>
+          <span class="status-{{ s }}">{{ label }}</span>
+        </label>
+        {% endfor %}
+      </fieldset>
+      <div class="filter-group">
+        <label for="filter-date-from">开始日期</label>
+        <input type="date" name="date_from" id="filter-date-from"
+               value="{{ filters.date_from.strftime('%Y-%m-%d') if filters.date_from else '' }}">
+      </div>
+      <div class="filter-group">
+        <label for="filter-date-to">结束日期</label>
+        <input type="date" name="date_to" id="filter-date-to"
+               value="{{ filters.date_to.strftime('%Y-%m-%d') if filters.date_to else '' }}">
+      </div>
+      <div class="filter-actions">
+        <button type="submit" class="filter-submit">应用筛选</button>
+        <a href="/" class="filter-reset" id="filter-reset">重置</a>
+        {% if has_filter %}
+        <span class="filter-active-pill" id="filter-active-pill">
+          筛选生效：{{ module_aggregate_total }} 张工单
+        </span>
+        {% endif %}
+      </div>
+    </form>
+  </section>
+
+  {# ===== 模块聚合视图（HTML5 progress，零依赖） ===== #}
+  <section class="module-aggregate" aria-label="按模块聚合">
+    <header class="module-aggregate-header">
+      <h2>按模块聚合</h2>
+      <span class="module-aggregate-hint">
+        实时刷自工单（{% if has_filter %}已应用筛选{% else %}全部非终态{% endif %}），共 {{ module_aggregate_total }} 张
+      </span>
+    </header>
+    <div class="module-aggregate-list" id="module-aggregate-list">
+      {% if module_aggregate %}
+        {% set max_count = (module_aggregate | map(attribute='count') | max) %}
+        {% for m in module_aggregate %}
+        <div class="module-bar">
+          <div class="module-bar-label" title="{{ m.module }}">{{ m.module }}</div>
+          <progress class="module-bar-progress" value="{{ m.count }}" max="{{ max_count if max_count > 0 else 1 }}"></progress>
+          <div class="module-bar-count">{{ m.count }}</div>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div class="module-aggregate-empty">无数据</div>
+      {% endif %}
+    </div>
+  </section>
+
+  {# ===== P2 通道故障泳道（5 态卡片） ===== #}
+  <section class="channel-board" aria-label="P2 通道故障泳道">
+    <header class="channel-board-header">
+      <h2>P2 通道故障泳道</h2>
+      <span class="channel-board-hint">点击任意通道卡片可查看时间线；失败态可直接生成草稿邮件</span>
+    </header>
+    <div class="channel-cards" id="channel-cards">
+      {% for state in channel_lane_order %}
+      <div class="channel-card channel-card-{{ state }}"
+           data-channel-state="{{ state }}"
+           data-channel-count="{{ channel_counts[state] }}"
+           style="border-top: 4px solid {{ channel_lane_colors[state] }}">
+        <div class="channel-card-label">{{ channel_lane_labels[state] }}</div>
+        <div class="channel-card-count" id="channel-count-{{ state }}">{{ channel_counts[state] }}</div>
+        <ul class="channel-card-list" id="channel-list-{{ state }}" data-channel-list="{{ state }}">
+          {% for ch in channel_lanes[state] %}
+          <li class="channel-chip channel-chip-clickable"
+              data-channel-id="{{ ch.channel_id }}"
+              data-channel-state="{{ ch.status }}"
+              title="{{ ch.vendor }} · 连续失败 {{ ch.consecutive_failures }} 次 · 最近成功 {{ ch.last_success_ts }}">
+            <span class="channel-chip-id">{{ ch.channel_id }}</span>
+            <span class="channel-chip-vendor">{{ ch.vendor }}</span>
+            <span class="channel-chip-fail">×{{ ch.consecutive_failures }}</span>
+          </li>
+          {% else %}
+          <li class="channel-empty">无</li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <main class="board">
+    {% for lane in ["待分派", "进行中", "待复核"] %}
+    <section class="lane lane-{{ lane }}" data-lane="{{ lane }}">
+      <header class="lane-header" style="border-top: 4px solid {{ lane_colors[lane] }}">
+        <span class="lane-title">{{ lane }}</span>
+        <span class="lane-count" id="lane-count-{{ lane }}" data-lane-count="{{ lane }}">{{ lanes[lane]|length }}</span>
+        <span class="lane-states">{{ lane_groups[lane]|join(' / ') if lane_groups else '' }}</span>
+      </header>
+      <ul class="lane-list" id="lane-list-{{ lane }}" data-lane-list="{{ lane }}">
+        {% for t in lanes[lane] %}
+        <li class="ticket ticket-{{ t.priority|lower }}" data-ticket-id="{{ t.id }}" data-vendor="{{ t.vendor }}">
+          <div class="ticket-row1">
+            <span class="ticket-id">#{{ t.id }}</span>
+            <span class="ticket-vendor" data-vendor-tag="{{ t.vendor }}">{{ t.vendor }}</span>
+            <span class="ticket-priority priority-{{ t.priority|lower }}">{{ t.priority }}</span>
+          </div>
+          <div class="ticket-row2">
+            <span class="ticket-module">{{ t.module }}</span>
+            <span class="ticket-status status-{{ t.status }}">{{ t.status_label }}</span>
+          </div>
+          <div class="ticket-row3" title="{{ t.raw_excerpt }}">{{ t.raw_excerpt }}</div>
+          <div class="ticket-row4">更新：{{ t.updated_at_str }}</div>
+        </li>
+        {% else %}
+        <li class="lane-empty">无</li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endfor %}
+  </main>
+
+  <aside id="ticket-detail" class="ticket-detail hidden" aria-hidden="true">
+    <header>
+      <h2 id="detail-title">工单详情</h2>
+      <button id="detail-close" type="button" aria-label="关闭">×</button>
+    </header>
+    <section id="detail-body" class="detail-body">
+      <p class="detail-empty">点击左侧任意工单查看详情。</p>
+    </section>
+  </aside>
+
+  {# ===== P2 故障草稿邮件预览模态框 ===== #}
+  <div id="incident-modal" class="incident-modal hidden" aria-hidden="true" role="dialog">
+    <div class="incident-modal-inner">
+      <header class="incident-modal-header">
+        <h2 id="incident-modal-title">故障归因草稿</h2>
+        <button id="incident-modal-close" type="button" aria-label="关闭">×</button>
+      </header>
+      <section class="incident-modal-body">
+        <div class="incident-field">
+          <span class="incident-label">收件方（确认后才 SMTP 发送）</span>
+          <span class="incident-value" id="incident-recipient">—（凭据未配置）</span>
+        </div>
+        <div class="incident-field">
+          <span class="incident-label">主题</span>
+          <div class="incident-subject" id="incident-subject">—</div>
+        </div>
+        <div class="incident-field">
+          <span class="incident-label">正文（Markdown）</span>
+          <pre class="incident-body" id="incident-body">—</pre>
+        </div>
+        <div class="incident-field">
+          <span class="incident-label">草稿文件</span>
+          <span class="incident-value incident-mono" id="incident-draft-path">—</span>
+          <span class="incident-hint" id="incident-draft-size"></span>
+        </div>
+        <div class="incident-modal-actions">
+          <button id="incident-regen" type="button">重新生成草稿</button>
+          <button id="incident-confirm" type="button" class="incident-confirm-btn">人工确认并发出</button>
+        </div>
+        <div class="incident-modal-status" id="incident-status"></div>
+      </section>
+    </div>
+  </div>
+
+  {# ===== P2 故障事件抽屉：时间线 + 草稿邮件预览 iframe ===== #}
+  <aside id="incident-drawer" class="incident-drawer hidden" aria-hidden="true" role="dialog" aria-labelledby="incident-drawer-title">
+    <header class="incident-drawer-header">
+      <h2 id="incident-drawer-title">通道事件详情</h2>
+      <button id="incident-drawer-close" type="button" aria-label="关闭">×</button>
+    </header>
+    <section class="incident-drawer-summary" id="incident-drawer-summary">
+      <div class="incident-drawer-meta">
+        <span class="incident-drawer-channel" id="incident-drawer-channel">—</span>
+        <span class="incident-drawer-state" id="incident-drawer-state">—</span>
+        <span class="incident-drawer-failures" id="incident-drawer-failures">—</span>
+      </div>
+      <p class="incident-drawer-hint" id="incident-drawer-hint">
+        状态机时间线在左；右侧是当前草稿邮件预览（沙箱，不触发外发）。
+      </p>
+    </section>
+    <section class="incident-drawer-body">
+      <div class="incident-drawer-timeline" id="incident-drawer-timeline" aria-label="状态机时间线">
+        <div class="incident-drawer-timeline-empty">加载中…</div>
+      </div>
+      <div class="incident-drawer-preview">
+        <header class="incident-drawer-preview-header">
+          <span>草稿邮件预览（沙箱 iframe）</span>
+          <span class="incident-drawer-draft-path" id="incident-drawer-draft-path">—</span>
+        </header>
+        <iframe id="incident-drawer-iframe"
+                class="incident-drawer-iframe"
+                title="草稿邮件沙箱预览"
+                sandbox="allow-same-origin"
+                src="about:blank"></iframe>
+        <div class="incident-drawer-preview-actions">
+          <button id="incident-drawer-regen" type="button">重新生成草稿</button>
+          <button id="incident-drawer-confirm" type="button" class="incident-confirm-btn">人工确认并发出</button>
+        </div>
+        <div class="incident-drawer-status" id="incident-drawer-status"></div>
+      </div>
+    </section>
+  </aside>
+
+  <footer class="statusbar">
+    <span id="sse-status" class="sse-status sse-disconnected">SSE：未连接</span>
+    <span class="status-hint">新工单 / 状态变更 / 通道故障 经 SSE 自动推送。</span>
+  </footer>
+</body>
+</html>

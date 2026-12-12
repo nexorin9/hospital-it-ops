@@ -1,0 +1,32 @@
+From: hr.benefits <hr.benefits@example-hospital.invalid>
+To: itops <itops@example-hospital.invalid>
+Subject: OA 协同办公系统登录异常
+Date: Tue, 14 Oct 2026 16:20:00 +0800
+Message-ID: <oasis-login-2026-001@example-hospital.invalid>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+
+信息科同志：
+
+行政、人事、护理三个口子的同事集中反映 OA 协同办公系统今天下午
+16:00 起出现登录异常：部分人提示"账号已被禁用"，部分人提示"密码
+错误"，部分人能正常登录。怀疑是 SSO 单点登录的 token 同步出了问题。
+
+请协助排查：
+1. 看 var/log/sso/sso_token_20261014.log 是否有报错
+2. 看 OA 后台 var/log/oa/oa_auth_20261014.log
+3. 必要时回滚今天下午的 SSO 配置变更
+
+事关临床科室下周的排班审批（10/18 截止），请优先处理，谢谢！
+
+—— 人事科 孙老师
+   内线分机：2101
+   移动电话：+86-138-0011-2233（仅紧急联络）
+   工作邮箱：hr.benefits@example-hospital.invalid
+   院办位置：行政楼 3 楼 305 室
+   工作时间：周一至周五 08:00 - 17:30
+   节假日：法定假日除外
+
+本邮件可能含有保密信息。如您非预期收件人，请删除本邮件并通知发件人，
+谢谢配合。本邮件所含内容仅代表发件人个人观点，不构成医院或部门的
+正式意见，正式意见以加盖公章的书面文件为准。

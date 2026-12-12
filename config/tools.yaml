@@ -1,0 +1,44 @@
+# 工具启停子集（ticket/tools/get_tools(subsets) 的真源）
+# ───────────────────────────────────────────────────────────────────────────
+# subsets 与 itops/ticket/tools/__init__.py 的 get_tools() 一一对应
+# 关闭某工具后，ingest 流程会跳过对应分支，不抛异常
+# ───────────────────────────────────────────────────────────────────────────
+
+tools:
+  defaults:
+    - rule_classifier   # 确定性规则分类（无 LLM，不依赖 MODEL_API_KEY）
+    - dedupe            # 与近 30 天工单去重
+    - vendor_infer      # LLM 推断责任方（无 MODEL_API_KEY 时退规则）
+    - priority          # 业务影响 + 时间紧迫性打分
+  optional:
+    - nlu               # LLM 语义分类（仅 MODEL 可达时启用）
+    - ocr               # 截图 OCR（无 tesseract 时降级为元数据）
+
+# 工具子集可在 CLI 启动时覆盖：
+#   python -m itops ticket ingest --tools rule_classifier,dedupe,priority ...
+
+subsets:
+  draft_mode:
+    description: "无 MODEL_API_KEY 时自动启用；只跑规则分类 + 去重"
+    tools: [rule_classifier, dedupe]
+  full:
+    description: "MODEL 可达 + 全部工具就绪时的默认子集"
+    tools: [rule_classifier, dedupe, vendor_infer, priority, nlu, ocr]
+  minimal:
+    description: "CI / 自动化测试用，只跑必要工具"
+    tools: [rule_classifier]
+
+# 工具超时与重试
+timeouts:
+  rule_classifier: { timeout_ms: 200, retries: 0 }
+  dedupe:          { timeout_ms: 500, retries: 0 }
+  vendor_infer:    { timeout_ms: 8000, retries: 1 }
+  priority:        { timeout_ms: 8000, retries: 1 }
+  nlu:             { timeout_ms: 12000, retries: 1 }
+  ocr:             { timeout_ms: 30000, retries: 0 }
+
+# 失败降级（model 不可达时各工具的回退路径）
+fallback:
+  nlu: rule_classifier
+  vendor_infer: vendor_infer_rule_based
+  priority: priority_rule_based

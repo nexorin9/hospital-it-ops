@@ -1,0 +1,19 @@
+From: zhang.wei <zhang.wei@example-hospital.invalid>
+To: itops <itops@example-hospital.invalid>
+Subject: HIS 价表 2026-Q1 调整通知
+Date: Tue, 14 Oct 2026 18:30:00 +0800
+Message-ID: <his-pricelist-2026q1-001-followup@example-hospital.invalid>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+
+各位：
+
+补充一下上午 HIS 价表 2026-Q1 调整通知里的第 4 条：
+
+急诊检验的快速通道不仅需要保留旧价，还要把旧价恢复到
+10/17 22:00 之前的历史值（不是仅当天值）。原因是 10/16 夜班
+已经切换过价，旧价档案会被覆盖一次。
+
+其它条目不变。
+
+—— 医保办 王老师

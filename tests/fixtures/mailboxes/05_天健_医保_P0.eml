@@ -1,0 +1,35 @@
+From: "天健医保接口" <tianjian.support@vendor.invalid>
+To: itops <itops@example-hospital.invalid>
+Subject: [天健/医保] 医保接口调用超时 - P0 紧急
+Date: Wed, 15 Oct 2026 13:42:11 +0800
+Message-ID: <tianjian-insurance-iface-2026-001@vendor.invalid>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+
+信息科紧急：
+
+我方（天健医保接口）今天下午 13:40 起出现大面积调用
+超时（>5s），贵院端结算窗口累积待上传单据 12 笔，
+门诊收费排队投诉 3 次。
+
+我方侧观察到的现象：
+- 上传接口 /settlement/upload 平均响应 8s+
+- 撤单 /settlement/cancel 部分失败
+- 医保端回执 /settlement/receipt 偶发 500
+- 错误码：TJ-INS-SVC-503-UPSTREAM
+
+我方上游服务（医保中心接口）今天 13:30 切换了机房，
+切换后压力集中在新机房，可能与本次问题相关。我方
+已通知医保中心运维。
+
+建议贵院：
+1. 暂停非急诊的医保上传任务
+2. 启动手工台账登记（医保办已知会）
+3. 我方工程师今天 14:00 起在医保办现场驻点
+
+天健医保接口驻场团队
+院方驻点：医保办 2 楼 208 室
+服务时间：7×24
+紧急联系：内线 7700
+
+本邮件含医保接口合作信息。如您非预期收件人，请删除并通知发件人。

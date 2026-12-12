@@ -1,0 +1,26 @@
+{
+  "resourceType": "ImagingStudy",
+  "id": "study-003",
+  "status": "cancelled",
+  "subject": {"reference": "Patient/redacted", "display": "已脱敏"},
+  "started": "2026-10-14T10:08:00+08:00",
+  "modality": [
+    {"system": "DICOM", "code": "US", "display": "Ultrasound"}
+  ],
+  "procedureCode": [
+    {
+      "coding": [
+        {
+          "system": "http://snomed.info/sct",
+          "code": "16310003",
+          "display": "腹部超声"
+        }
+      ],
+      "text": "腹部超声"
+    }
+  ],
+  "series": [],
+  "note": [
+    {"text": "样例 3：腹部超声，状态 cancelled（检查未开始就被取消）。已脱敏处理。"}
+  ]
+}

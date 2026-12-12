@@ -1,0 +1,21 @@
+From: zhou.tao <zhou.tao@example-hospital.invalid>
+To: itops <itops@example-hospital.invalid>
+Subject: 医保接口 调用超时
+Date: Tue, 14 Oct 2026 13:55:28 +0800
+Message-ID: <insurance-iface-2026-001@example-hospital.invalid>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+
+信息科同事：
+
+医保接口今天下午 13:40 起出现大面积调用超时（>5s），结算窗口累积
+待上传单据 12 笔，门诊收费排队已经投诉 3 次。
+
+观察到的现象：
+- 上传接口 /settlement/upload 平均响应 8s+
+- 撤单 /settlement/cancel 部分失败
+- HIS 端对账模块可见失败回执
+- 下午班次医保办老师正在手工登记，待系统恢复
+
+请协助排查并回执。
+—— 医保办 周老师

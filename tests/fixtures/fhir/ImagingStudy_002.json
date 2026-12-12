@@ -1,0 +1,33 @@
+{
+  "resourceType": "ImagingStudy",
+  "id": "study-002",
+  "status": "available",
+  "subject": {"reference": "Patient/redacted", "display": "已脱敏"},
+  "started": "2026-10-14T09:42:00+08:00",
+  "modality": [
+    {"system": "DICOM", "code": "MR", "display": "Magnetic Resonance"}
+  ],
+  "procedureCode": [
+    {
+      "coding": [
+        {
+          "system": "http://snomed.info/sct",
+          "code": "113091000",
+          "display": "头部 MR 平扫"
+        }
+      ],
+      "text": "头部 MR 平扫"
+    }
+  ],
+  "series": [
+    {
+      "uid": "1.2.392.200036.9116.1.1.1.100.2",
+      "modality": "MR",
+      "instanceCount": 192,
+      "bodySite": {"text": "头部"}
+    }
+  ],
+  "note": [
+    {"text": "样例 2：MR 头部，状态 available。已脱敏处理。"}
+  ]
+}

@@ -1,0 +1,21 @@
+From: li.na <li.na@example-hospital.invalid>
+To: itops <itops@example-hospital.invalid>
+Subject: 电子病历 模板无法打开
+Date: Tue, 14 Oct 2026 10:25:42 +0800
+Message-ID: <emr-template-2026-001@example-hospital.invalid>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+
+信息科同事：
+
+心内科反馈电子病历住院病区打不开，新建病历模板保存时提示
+"模板结构校验失败"，影响病房交班。
+
+具体表现：
+- 浏览器端登录正常，能进入首页
+- 切换到「住院病历 - 入院记录」时页面空白
+- 切换到「护理记录 - 体温单」可以打开
+- 模板维护模块里能看见，但点击"打开"按钮后 5 秒内超时
+
+请协助处理。急。
+—— 心内科 李老师

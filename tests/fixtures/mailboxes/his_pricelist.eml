@@ -1,0 +1,22 @@
+From: zhang.wei <zhang.wei@example-hospital.invalid>
+To: itops <itops@example-hospital.invalid>
+Subject: HIS 价表 2026-Q1 调整通知
+Date: Tue, 14 Oct 2026 09:12:11 +0800
+Message-ID: <his-pricelist-2026q1-001@example-hospital.invalid>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+
+各位：
+
+2026 年第一季度 HIS 价表变更已经由医保办核对完毕，共 17 个收费项目需要
+在门诊/住院两端同步更新（其中 9 项为医保支付项，8 项为自费项）。
+请协助在 10/17 22:00 之前把 4 类代码导入到价表维护模块并完成自检。
+
+要点：
+- 涉及门诊收费 / 住院结算 / 医保上传 三个子系统
+- 价表生效时间：2026-10-18 00:00
+- 复核联系人：信息科 张工（分机 1234）
+- 急诊检验的快速通道需要保留旧价，避免影响夜班
+
+如果导入失败请回信并附 var/log/import.log，谢谢。
+—— 医保办 王老师

@@ -1,0 +1,31 @@
+From: "卫宁 PACS 售后" <weining.support@vendor.invalid>
+To: itops <itops@example-hospital.invalid>
+Subject: [卫宁/PACS] 影像存储扩容完成回执 - P2
+Date: Wed, 15 Oct 2026 11:05:00 +0800
+Message-ID: <weining-pacs-storage-2026-001@vendor.invalid>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+
+信息科同事：
+
+我方（卫宁 PACS）已于今天 11:00 完成贵院影像存储节点 2
+的扩容（2 TB → 6 TB），扩容期间老节点降级为只读，
+11:00 已切回读写模式。
+
+变更说明：
+- 存储节点：pacs-store-02（卫宁自建，机房 3 楼）
+- 扩容容量：2 TB → 6 TB（5 年容量规划已对齐）
+- 切换窗口：10:30 - 11:00，门诊阅片降级但可用
+- 切换期间错误码：W-PACS-STORE-RO（已计入日志）
+
+请协助核对：
+1. var/log/pacs/store_sync_20261015.log 11:00 之后
+   有无 W-PACS-STORE-RO 残留
+2. 急诊 PACS 工作站调图是否已恢复（首帧 ≤3s）
+
+如发现切换后仍有错误，请回执。我方工程师今天 14:00 前
+在机房备勤。
+
+—— 卫宁 PACS 售后 周工
+   卫宁区域客户成功部
+   服务时间：工作日 09:00 - 18:00

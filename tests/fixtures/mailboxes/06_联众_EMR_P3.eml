@@ -1,0 +1,29 @@
+From: "联众技术支持" <lianzhong.support@vendor.invalid>
+To: itops <itops@example-hospital.invalid>
+Subject: [联众/EMR] 病历首页字典月度更新通知 - P3
+Date: Wed, 15 Oct 2026 14:55:00 +0800
+Message-ID: <lianzhong-emr-dict-2026-001@vendor.invalid>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+
+信息科同事：
+
+我方（联众）将于 10/18 凌晨 02:00 - 03:00 推送病历首页
+字典的月度增量更新包（约 23 个字段，168 个枚举值）。
+
+变更范围：
+- 模块：电子病历首页
+- 字段：现病史 / 既往史 / 体格检查 中若干枚举项
+- 字典文件：lianzhong_emr_dict_20261018.zip（约 1.2 MB）
+
+影响：
+- 切换期间病历保存接口降级为只读（约 30 秒）
+- 不影响门急诊业务
+
+请协助：
+1. 在 02:00 之前确认 var/patch/incoming/ 目录可写
+2. 切换完成后核对 var/log/emr/dict_diff_20261018.log
+
+如有疑问请回邮。
+
+—— 联众技术支持 王工

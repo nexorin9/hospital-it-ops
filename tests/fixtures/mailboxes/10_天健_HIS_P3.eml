@@ -1,0 +1,24 @@
+From: "天健 HIS 售后" <tianjian.support@vendor.invalid>
+To: itops <itops@example-hospital.invalid>
+Subject: [天健/HIS] 字典包季度推送预告 - P3
+Date: Wed, 15 Oct 2026 17:20:00 +0800
+Message-ID: <tianjian-his-dict-2026-001@vendor.invalid>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+
+信息科同事：
+
+我方（天健 HIS）将于 10/22 上午 09:00 推送字典季度更新
+包，本次为常规维护（无强制升级窗口）。
+
+变更内容：
+- ICD-10 国标版字典：2026Q4 版增量
+- 收费项目字典：医保编码 4 个变更，1 个新增
+- 字典文件：tianjian_his_dict_2026q4.zip（约 0.8 MB）
+
+建议核对：
+1. var/patch/incoming/ 接收字典包
+2. 字典切换在夜间低峰进行
+3. 切换后回放 1 笔医保上传确认无误
+
+如有疑问请回邮或拨打内线 7720。

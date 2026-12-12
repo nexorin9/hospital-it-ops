@@ -1,0 +1,33 @@
+{
+  "resourceType": "ImagingStudy",
+  "id": "study-001",
+  "status": "available",
+  "subject": {"reference": "Patient/redacted", "display": "已脱敏"},
+  "started": "2026-10-14T08:15:00+08:00",
+  "modality": [
+    {"system": "DICOM", "code": "CT", "display": "Computed Tomography"}
+  ],
+  "procedureCode": [
+    {
+      "coding": [
+        {
+          "system": "http://snomed.info/sct",
+          "code": "77477000",
+          "display": "胸部 CT 平扫"
+        }
+      ],
+      "text": "胸部 CT 平扫"
+    }
+  ],
+  "series": [
+    {
+      "uid": "1.2.392.200036.9116.1.1.1.100.1",
+      "modality": "CT",
+      "instanceCount": 256,
+      "bodySite": {"text": "胸部"}
+    }
+  ],
+  "note": [
+    {"text": "样例 1：CT 胸部，状态 available。已脱敏处理。"}
+  ]
+}
